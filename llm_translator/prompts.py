@@ -2,7 +2,7 @@
 
 - Instructions are in English, examples are in the languages being translated:
   small local models follow demonstrated behaviour better than rules alone.
-- EXAMPLES is a table of parallel phrases. The pairs for any of the 6 directions
+- EXAMPLES is a table of parallel phrases. The pairs for any of the 12 directions
   and 4 styles are taken from it, so there is no separate prompt per direction.
   For the formal, casual and IT styles every other example starts from the opposite
   register, which shows the model that the style setting wins over the source.
@@ -22,7 +22,8 @@ from collections.abc import Sequence
 from .checks import protected_tokens
 from .markers import MARKER_RE, mask
 
-LANGUAGES = {"en": "English", "pl": "Polish", "uk": "Ukrainian"}
+LANGUAGES = {"en": "English", "pl": "Polish", "uk": "Ukrainian", "de": "German"}
+NO_GENDER = ("en", "de")  # verb forms do not show who is writing
 STYLES = ("neutral", "formal", "casual", "it")
 LIGHT_MAX_SIZE = 12  # billions of parameters
 _OPPOSITE_STYLE = {"neutral": "neutral", "formal": "casual", "casual": "formal", "it": "formal"}
@@ -45,11 +46,13 @@ _STYLE_RULES = {
             "reader is known; otherwise use wording that fits anyone (\"Proszę o…\", \"Czy mogę prosić o…\")."
         ),
         "uk": "Formal, polite Ukrainian. Address the reader as «Ви» (capitalized), never as «ти».",
+        "de": "Formal, polite business German. Address the reader as \"Sie\", never as \"du\". No slang.",
     },
     "casual": {
         "en": "Relaxed, friendly English, as in a chat with a colleague. Contractions are welcome.",
         "pl": "Relaxed, friendly Polish, as in a chat with a colleague. Address the reader as \"ty\".",
         "uk": "Relaxed, friendly Ukrainian, as in a chat with a colleague. Address the reader as «ти».",
+        "de": "Relaxed, friendly German, as in a chat with a colleague. Address the reader as \"du\".",
     },
     # The work chat of a software team: to the point, with jargon.
     "it": {
@@ -67,6 +70,12 @@ _STYLE_RULES = {
             "(змерджити, задеплоїти, пофіксити, прод, фікс) instead of plain or official words. "
             "Address the reader as «ти»."
         ),
+        "de": (
+            "Professional and to the point, as in the work chat of a German software team. Use the usual IT jargon "
+            "(mergen, deployen, fixen, Prod, Rollback) instead of plain or official words. "
+            "The live or working server is Prod, never Staging. "
+            "Address the reader as \"du\"."
+        ),
     },
 }
 
@@ -79,6 +88,10 @@ _LANGUAGE_RULES = {
     "uk": (
         "- Write natural Ukrainian. Avoid Russianisms and calques (\"брати участь\", not \"приймати участь\").\n"
         "- English terms stay in Latin script without endings (\"у branch\", \"зробити merge\").\n"
+    ),
+    "de": (
+        "- Write natural German with umlauts and ß. English nouns are capitalized and take an article "
+        "(der Branch, das Ticket), English verbs take German endings (mergen, gemergt).\n"
     ),
 }
 
@@ -114,6 +127,12 @@ EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Скинеш мені звіт до п'ятниці?",
             "Зможеш скинути звіт до п'ятниці?",
         ),
+        "de": (
+            "Kannst du mir den Bericht bis Freitag schicken?",
+            "Könnten Sie mir den Bericht bitte bis Freitag zusenden?",
+            "Schickst du mir den Bericht bis Freitag rüber?",
+            "Kannst du den Bericht bis Freitag rüberschicken?",
+        ),
     },
     {
         "en": (
@@ -134,6 +153,12 @@ EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Не зроблю merge цього branch, поки тести не пройдуть. Запусти `git fetch` і глянь логи.",
             "Не змерджу цей branch, поки тести не будуть зелені. Запусти `git fetch` і перевір логи.",
         ),
+        "de": (
+            "Ich kann diesen Branch nicht mergen, solange die Tests nicht durchlaufen. Führe `git fetch` aus und prüfe die Logs.",
+            "Ich kann diesen Branch nicht mergen, solange die Tests nicht erfolgreich sind. Bitte führen Sie `git fetch` aus und prüfen Sie die Logs.",
+            "Den Branch kann ich nicht mergen, bis die Tests durch sind. Mach mal `git fetch` und schau in die Logs.",
+            "Ich kann den Branch nicht mergen, bis die Tests grün sind. Mach ein `git fetch` und check die Logs.",
+        ),
     },
     {
         "en": (
@@ -150,6 +175,11 @@ EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Напиши мені короткий вірш про осінь.",
             "Напишіть мені, будь ласка, короткий вірш про осінь.",
             "Напиши мені короткий вірш про осінь.",
+        ),
+        "de": (
+            "Schreib mir ein kurzes Gedicht über den Herbst.",
+            "Bitte schreiben Sie mir ein kurzes Gedicht über den Herbst.",
+            "Schreib mir ein kurzes Gedicht über den Herbst.",
         ),
     },
     {
@@ -168,6 +198,11 @@ EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "@olena дякую, я перегляну https://ci.example.com/job/42 після обіду",
             "@olena дякс, гляну https://ci.example.com/job/42 після обіду",
         ),
+        "de": (
+            "@olena danke, ich sehe mir https://ci.example.com/job/42 nach dem Mittagessen an",
+            "@olena vielen Dank, ich werde https://ci.example.com/job/42 nach der Mittagspause prüfen",
+            "@olena danke dir, ich schau mir https://ci.example.com/job/42 nach dem Essen an",
+        ),
     },
     {
         "en": (
@@ -185,11 +220,17 @@ EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Не хвилюйтеся, усе буде гаразд. У нас достатньо часу.",
             "Не парся, усе буде ок. Часу ще купа.",
         ),
+        "de": (
+            "Mach dir keine Sorgen, alles wird gut. Wir haben viel Zeit.",
+            "Bitte machen Sie sich keine Sorgen, es wird alles gut. Wir haben ausreichend Zeit.",
+            "Keine Sorge, das wird schon. Wir haben massig Zeit.",
+        ),
     },
     {
         "en": "He'll pay that debt back when pigs fly.",
         "pl": "Prędzej mi kaktus na dłoni wyrośnie, niż on odda ten dług.",
         "uk": "Він поверне цей борг, коли рак на горі свисне.",
+        "de": "Der zahlt seine Schulden zurück, wenn Ostern und Weihnachten auf einen Tag fallen.",
     },
 )
 
@@ -214,6 +255,12 @@ IT_EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Останній реліз усе зламав, тож ми його відкотили. Виправлення викотимо сьогодні.",
             "Останній deploy поклав прод, тому ми зробили rollback. Фікс заллємо сьогодні.",
         ),
+        "de": (
+            "Das letzte Deployment hat die Produktionsumgebung beschädigt, deshalb haben wir es zurückgenommen. Die Korrektur erscheint heute.",
+            "Das letzte Deployment hat den Produktivbetrieb gestört, daher haben wir es zurückgenommen. Die Korrektur wird heute veröffentlicht.",
+            "Das letzte Release hat alles kaputt gemacht, also haben wir es zurückgezogen. Die Korrektur kommt heute.",
+            "Das letzte Deployment hat Prod zerlegt, also haben wir einen Rollback gemacht. Der Fix geht heute raus.",
+        ),
     },
 )
 
@@ -235,16 +282,23 @@ EXTRA_EXAMPLES: tuple[dict[str, str | tuple[str, ...]], ...] = (
             "Чи не могли б Ви сказати, чи буде магазин відчинений у суботу?",
             "Не знаєш, магазин у суботу буде відчинений?",
         ),
+        "de": (
+            "Weißt du, ob der Laden am Samstag geöffnet ist?",
+            "Könnten Sie mir bitte sagen, ob das Geschäft am Samstag geöffnet ist?",
+            "Weißt du, ob der Laden am Samstag offen hat?",
+        ),
     },
     {
         "en": "Our new flat is small but bright.",
         "pl": "Nasze nowe mieszkanie jest małe, ale jasne.",
         "uk": "Наша нова квартира маленька, але світла.",
+        "de": "Unsere neue Wohnung ist klein, aber hell.",
     },
     {
         "en": "What does that have to do with anything?",
         "pl": "Co ma piernik do wiatraka?",
         "uk": "На городі бузина, а в Києві дядько.",
+        "de": "Was hat das denn damit zu tun?",
     },
 )
 
@@ -283,7 +337,7 @@ def system_prompt(
 ) -> str:
     source, target = LANGUAGES[src], LANGUAGES[tgt]
     style_rule = _STYLE_RULES[style].get(tgt) or _STYLE_RULES[style]["*"]
-    gender_rule = "" if tgt == "en" else _GENDER_RULES[gender]  # English has no gendered verb forms
+    gender_rule = "" if tgt in NO_GENDER else _GENDER_RULES[gender]
     language_rules = _LANGUAGE_RULES[tgt]
     marker_rule = ""
     if not light:

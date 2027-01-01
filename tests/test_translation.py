@@ -53,9 +53,13 @@ class Prompts(unittest.TestCase):
             self.assertNotIn("поклав прод", str(prompts.build_messages("x", "en", "uk", "casual", None, light)))
 
     def test_wrong_settings_are_refused(self):
-        for args in (("en", "en"), ("en", "de"), ("en", "uk", "rude"), ("en", "uk", "neutral", "x")):
+        for args in (("en", "en"), ("en", "fr"), ("en", "uk", "rude"), ("en", "uk", "neutral", "x")):
             with self.assertRaises(ValueError):
                 prompts.build_messages("x", *args)
+
+    def test_author_gender_only_where_verbs_show_it(self):
+        for tgt, expected in (("pl", True), ("de", False)):
+            self.assertIs("author is a woman" in prompts.system_prompt("uk", tgt, gender="f"), expected)
 
     def test_bench_cases_are_valid_and_not_in_the_prompt(self):
         examples = str(prompts.EXAMPLES + prompts.EXTRA_EXAMPLES + prompts.IT_EXAMPLES)
@@ -88,6 +92,7 @@ class MarkersAndChecks(unittest.TestCase):
             ("<text>\nHi\n\nBye\n</text>", "a\n\nb", "Hi\n\nBye"),
             ('"Hi"', "Привіт", "Hi"),
             ("«А» і «Б»", "A and B", "«А» і «Б»"),
+            ("Hier ist die Übersetzung: Hallo", "Hi", "Hallo"),
             ("Hi.", "Привіт", "Hi"),
             ("Hi.", "Привіт.", "Hi."),
         ):
@@ -97,11 +102,19 @@ class MarkersAndChecks(unittest.TestCase):
         for source, output, tgt, expected in (
             ("1,250.50 USD", "1 250,50 дол", "uk", []),
             ("at 14:30", "о 15:30", "uk", ["number: 1430"]),
+            ("о 14:30", "at 2:30 PM", "en", []),
+            ("о 14:30", "at 2:30 AM", "en", ["number: 1430"]),
+            ("um 14 Uhr", "at 2 p.m.", "en", []),
+            ("о 09:00 і 00:15", "at 9 AM and 12:15 AM", "en", []),
+            ("at 2 PM", "о 2 годині дня", "uk", []),
             ("run git merge main now", "запусти git злиття main", "uk", ["lost: git merge"]),
             ("Змердж бранч", "Merge the branch and I will", "en", []),
             ("Hello", "Это привет", "uk", ["language: Russian letters"]),
             ("Hello", "Привіт", "pl", ["language: Cyrillic left"]),
             ("Hello", "Hello", "uk", ["untranslated", "language: not Ukrainian"]),
+            ("Це не готово", "Das ist noch nicht fertig", "de", []),
+            ("Це не готово", "This is not ready", "de", ["language: looks like en"]),
+            ("Це не готово", "Das ist noch nicht fertig", "en", ["language: looks like de"]),
             ("Hello", " ", "uk", ["empty"]),
         ):
             self.assertEqual(check(source, output, tgt), expected, output)

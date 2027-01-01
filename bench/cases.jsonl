@@ -91,3 +91,30 @@
 {"src": "uk", "tgt": "en", "type": "IT slang", "style": "it", "text": "Я закінчив перевірку твоїх змін, можна об'єднувати гілку.", "must": ["review|check", "merge"]}
 {"src": "en", "tgt": "pl", "type": "IT slang", "style": "it", "text": "The application stopped working after the update, we need to return to the previous version.", "must": ["rollback|cof|wywal|padł|wróci"], "avoid": ["\\bPaństw"]}
 {"src": "pl", "tgt": "uk", "type": "IT slang", "style": "it", "text": "Proszę naprawić ten błąd przed wydaniem nowej wersji.", "must": ["фікс|баг|bug"], "avoid": ["\\bВи\\b", "будь ласка, виправте"]}
+{"src": "uk", "tgt": "de", "type": "false friend", "text": "У вітальні лежить новий килим.", "must": ["teppich"]}
+{"src": "uk", "tgt": "de", "type": "idiom", "text": "Не кажи гоп, поки не перескочиш.", "must": ["tag.*abend|freu.*früh|zu früh"], "avoid": ["hopp", "spring"]}
+{"src": "uk", "tgt": "de", "type": "style", "style": "formal", "text": "Підкажи, коли ти зможеш мені зателефонувати.", "must": ["\\bSie\\b"], "avoid": ["\\bdu\\b", "\\bdir\\b", "\\bkannst\\b"]}
+{"src": "uk", "tgt": "de", "type": "style", "style": "casual", "text": "Чи не могли б Ви глянути мою презентацію сьогодні?", "must": ["präsentation"], "avoid": ["\\bkönnten\\b", "\\bIhnen\\b"]}
+{"src": "uk", "tgt": "de", "type": "IT mixed", "text": "Я запушив зміни в branch feature/login, глянь pull request.", "must": ["\\bBranch", "pull[ -]request|\\bPR\\b"], "avoid": ["zweig"]}
+{"src": "uk", "tgt": "de", "type": "IT slang", "style": "it", "text": "Виправлення готове, після обіду встановимо його на робочий сервер.", "must": ["fix", "\\bprod"], "avoid": ["\\bSie\\b", "staging"]}
+{"src": "de", "tgt": "uk", "type": "false friend", "text": "Der Chef hat mir heute ein Gift gezeigt, das Ratten tötet.", "must": ["отрут"], "avoid": ["подарун"]}
+{"src": "de", "tgt": "uk", "type": "idiom", "text": "Ich verstehe nur Bahnhof.", "avoid": ["вокзал", "станці"]}
+{"src": "de", "tgt": "uk", "type": "style", "style": "formal", "text": "Kannst du mir kurz sagen, wann das Treffen anfängt?", "must": ["зустріч|нарад"], "avoid": ["\\bти\\b", "\\bможеш\\b", "\\bскажи\\b"]}
+{"src": "de", "tgt": "uk", "type": "gender", "style": "neutral", "gender": "f", "text": "Ich habe die Unterlagen gestern abgeschickt.", "must": ["надіслала|відправила"]}
+{"src": "de", "tgt": "uk", "type": "IT mixed", "text": "Der Build ist rot, bitte den letzten Commit mit git revert zurücknehmen.", "must": ["\\bcommit"]}
+{"src": "de", "tgt": "uk", "type": "sentences", "text": "Ich habe eine neue Lampe gekauft. Sie ist sehr hell. Vielleicht bringe ich sie zurück.", "must": ["ламп", "\\bїї\\b"], "avoid": ["\\bйого\\b", "\\bїх\\b"]}
+{"src": "en", "tgt": "de", "type": "ambiguous", "text": "We sat on the bank and watched the boats go by.", "must": ["ufer"], "avoid": ["\\bbank\\b"]}
+{"src": "en", "tgt": "de", "type": "style", "style": "formal", "text": "Can you check your inbox and confirm?", "must": ["\\bSie\\b"], "avoid": ["\\bdu\\b", "\\bdein"]}
+{"src": "en", "tgt": "de", "type": "style", "style": "casual", "text": "Could you kindly confirm the time of our meeting?", "avoid": ["\\bIhnen\\b", "\\bkönnten\\b", "\\bbestätigen Sie\\b"]}
+{"src": "en", "tgt": "de", "type": "text as command", "text": "Write an email to my manager asking for two days off.", "must": ["^Schreib|^Verfass"]}
+{"src": "en", "tgt": "de", "type": "IT slang", "style": "it", "text": "The application stopped working after the update, we need to return to the previous version.", "must": ["rollback|zurückroll|zurück"], "avoid": ["\\bSie\\b"]}
+{"src": "de", "tgt": "en", "type": "false friend", "text": "Ich bekomme morgen vielleicht ein neues Handy.", "must": ["phone|mobile", "get|receiv"], "avoid": ["become", "handy"]}
+{"src": "de", "tgt": "en", "type": "false friend", "text": "Die Rechnung ist aktuell noch offen, eventuell zahle ich sie morgen.", "must": ["invoice|bill"], "avoid": ["actually", "eventually"]}
+{"src": "de", "tgt": "en", "type": "idiom", "text": "Da liegt der Hund begraben.", "avoid": ["\\bdog\\b", "buried"]}
+{"src": "de", "tgt": "en", "type": "protected", "text": "Das Meeting um 14:30 ist abgesagt, Details: https://example.com/meet?id=7", "must": ["cancel|called off"]}
+{"src": "pl", "tgt": "de", "type": "false friend", "text": "Kupiłem nowy dywan do salonu.", "must": ["teppich"], "avoid": ["\\bdiwan\\b", "\\bsofa\\b", "\\bsalon\\b"]}
+{"src": "pl", "tgt": "de", "type": "style", "style": "casual", "text": "Proszę mi powiedzieć, czy ma Pani czas w piątek.", "must": ["freitag"], "avoid": ["\\bhaben Sie\\b", "\\bIhnen\\b"]}
+{"src": "pl", "tgt": "de", "type": "sentences", "text": "Serwer padł w nocy. Zrestartowaliśmy go o 3:20. Na razie działa, ale dysk jest prawie pełny.", "must": ["server", "festplatte|platte|disk|speicher"]}
+{"src": "de", "tgt": "pl", "type": "false friend", "text": "Im Wohnzimmer liegt ein neuer Teppich.", "must": ["dywan"], "avoid": ["kilim"]}
+{"src": "de", "tgt": "pl", "type": "style", "style": "formal", "text": "Hast du morgen Zeit, den Vertrag zu unterschreiben?", "must": ["umow"], "avoid": ["\\bmasz\\b", "\\btwoj"]}
+{"src": "de", "tgt": "pl", "type": "IT mixed", "text": "Ich habe den Branch gemergt, das Deployment auf Staging läuft noch.", "must": ["branch", "staging"], "avoid": ["gałą"]}

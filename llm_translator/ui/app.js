@@ -9,7 +9,7 @@ const SENTENCE_END = /(?:[.!?…]["'”»)\]]*[^\S\n]*|\n\s*)$/;
 const SAVE_PAUSE_MS = 300;
 const MAX_CHARS = 5000; // as in app.py
 const CHECK_MS = 10000; // how often to look for Ollama while the window is in use
-const NAMES = { uk: "Ukrainian", pl: "Polish", en: "English" };
+const NAMES = { uk: "Ukrainian", pl: "Polish", en: "English", de: "German" };
 const $ = (id) => document.getElementById(id);
 const input = $("input"), output = $("output"), src = $("src"), tgt = $("tgt"), model = $("model");
 
@@ -54,7 +54,7 @@ function showDetected(code) {
 
 function setTarget(code) {
   tgt.value = lastTgt = code;
-  $("gender").hidden = code === "en"; // English verbs do not show the author's gender
+  $("gender").hidden = code === "en" || code === "de"; // their verbs do not show the author's gender
 }
 
 function setOutput(text) {

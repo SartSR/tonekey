@@ -173,11 +173,21 @@ class Language(unittest.TestCase):
             ("Dzięki", "en", "pl"),
             ("Hello there", "pl", "en"),
             ("ok", "pl", "pl"),
+            ("ok", "de", "de"),
+            ("für", "en", "de"),
+            ("Schöne Grüße", "en", "de"),
             ("ok", "uk", "en"),
             ("123", "pl", "pl"),
             ("https://a.b/ж", None, None),
         ):
             self.assertEqual(detect(text, previous), expected, text)
+
+    def test_umlauts_are_only_a_hint(self):
+        """A German name does not make an English text German."""
+        for probability, expected in ((0.99, "en"), (0.7, "de")):
+            self.assertEqual(lang.detect("Ask Mr Müller about it", None, lambda *_: ("en", probability)), expected)
+        self.assertEqual(lang.detect("Das ist gut", "pl", lambda *_: ("de", 0.9)), "de")
+        self.assertEqual(lang.detect("Team Problem", "de", lambda *_: ("en", 0.5)), "de")
 
 
 class SettingsTests(TemporaryFolder):
@@ -189,7 +199,7 @@ class SettingsTests(TemporaryFolder):
         chosen = {"tgt": "pl", "style": "casual", "gender": "f", "model": M26, "width": 1200, "height": 700}
         settings.update(chosen | {"text": "secret"})
         self.assertNotIn("secret", path.read_text(encoding="utf-8"))
-        settings.update({"tgt": "de", "style": [], "gender": {}, "width": 5, "height": True})
+        settings.update({"tgt": "fr", "style": [], "gender": {}, "width": 5, "height": True})
         self.assertEqual(Settings(path).get(), DEFAULTS | chosen)
         self.assertEqual([p.name for p in path.parent.iterdir()], ["settings.json"])
 

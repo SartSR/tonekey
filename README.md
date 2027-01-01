@@ -1,6 +1,6 @@
 # Tonekey
 
-**A small macOS translator between Ukrainian, Polish and English that runs on a local LLM.**
+**A small macOS translator between Ukrainian, Polish, English and German that runs on a local LLM.**
 Type, paste or say a text, pick a tone, and the translation appears right away. Texts and speech never leave your Mac.
 
 - **Four tones**: neutral, formal, casual or IT (the work chat of a software team, with its jargon).
@@ -56,7 +56,7 @@ newest ones instead.
 
 1. Type or paste a text on the left, or press the microphone and speak; press it again to stop. The language is detected automatically, or choose it yourself.
 2. Choose the target language and the tone.
-3. If the text is about yourself, choose **he** or **she** as the author to get the right verb forms («надіслав» / «надіслала»).
+3. If the text is about yourself, choose **he** or **she** as the author to get the right verb forms («надіслав» / «надіслала»). English and German do not need it.
 4. Copy the result.
 
 A warning below the translation means that an automatic check found a possible problem, such as a changed number or a lost link.
