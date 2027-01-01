@@ -1,4 +1,4 @@
-"""Which language is the text in: "en", "pl", "uk", or "ru" (recognized, not supported).
+"""Which language is the text in: "en", "pl", "de", "uk", or "ru" (recognized, not supported).
 
 Letters found in only one language decide first. The rest goes to Apple's
 NLLanguageRecognizer (built into macOS, on-device, ported from Proofkey).
@@ -16,12 +16,15 @@ from .markers import MARKER_RE, mask
 MIN_CYRILLIC_SHARE = 0.2
 MIN_CONFIDENCE = 0.6
 MIN_CONFIDENCE_RU = 0.9  # a wrong "Russian is not supported" is worse than a guess
+MIN_CONFIDENCE_UMLAUT = 0.9  # "Müller" and "Köln" also occur in English and Polish texts
 MIN_LETTERS = 4  # "ok" says nothing: keep the previous language
 
 _CYRILLIC_WORD_RE = re.compile(r"[а-яёіїєґ'’ʼ]+", re.IGNORECASE)
 _UKRAINIAN_RE = re.compile(r"[іїєґ]", re.IGNORECASE)
 _RUSSIAN_RE = re.compile(r"[ыэъё]", re.IGNORECASE)
 _POLISH_RE = re.compile(r"[ąćęłńóśźż]", re.IGNORECASE)
+_GERMAN_RE = re.compile(r"[äöüß]", re.IGNORECASE)
+_LATIN = ("en", "pl", "de")
 
 # recognize(text, candidates) -> (language or None, probability)
 Recognizer = Callable[[str, tuple[str, ...]], tuple[str | None, float]]
@@ -60,10 +63,13 @@ def detect(text: str, previous: str | None = None, recognize: Recognizer = _reco
 
     if _POLISH_RE.search(text):
         return "pl"
-    latin_previous = previous if previous in ("en", "pl") else None
+    if _GERMAN_RE.search(text):
+        lang, probability = recognize(text, _LATIN)
+        return lang if lang and probability >= MIN_CONFIDENCE_UMLAUT else "de"
+    latin_previous = previous if previous in _LATIN else None
     if len(letters) < MIN_LETTERS:
         return latin_previous or ("en" if letters else previous)
-    lang, probability = recognize(text, ("en", "pl"))
+    lang, probability = recognize(text, _LATIN)
     if lang and (probability >= MIN_CONFIDENCE or not latin_previous):
         return lang
     return latin_previous

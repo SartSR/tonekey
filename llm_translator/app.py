@@ -217,7 +217,7 @@ class Api:
         previous = request.get("previous")
         src = request["src"] if request["src"] != "auto" else self._detect(text, previous) or previous or "en"
         if src == "ru":
-            send("error", message="Russian is not supported. Available: Ukrainian, Polish and English.")
+            send("error", message="Russian is not supported. Available: Ukrainian, Polish, English and German.")
             return
         tgt = choose_target(src, request["tgt"], previous)
         send("started", src=src, tgt=tgt)
@@ -346,7 +346,9 @@ def self_test() -> int:
             while not window.evaluate_js("document.body.dataset.ready === 'yes'"):
                 time.sleep(0.1)
             passed.append("window")
-            if lang.detect("To jest bardzo dobry pomysl na jutro") == "pl":  # no Polish letters on purpose
+            # No Polish or German letters on purpose: this must come from Apple's recognizer.
+            examples = {"pl": "To jest bardzo dobry pomysl na jutro", "de": "Das ist eine sehr gute Idee"}
+            if all(lang.detect(text) == code for code, text in examples.items()):
                 passed.append("language")
             speech.check_libraries()
             passed.append("speech")

@@ -38,10 +38,12 @@ _SPECIAL_TOKEN_RE = re.compile(r"<\|[^|>]*\|>")
 _TEXT_TAG_RE = re.compile(r"^\s*<text>\s*|\s*</text>\s*$", re.IGNORECASE)
 _FENCE_RE = re.compile(r"^```[\w-]*\n(.*?)\n?```$", re.DOTALL)
 _PREFIX_RE = re.compile(
-    r"^(?:(?:here(?:\s+is|['’]s)\s+)?(?:the\s+|your\s+)?(?:(?:english|polish|ukrainian)\s+)?translation"
+    r"^(?:(?:here(?:\s+is|['’]s)\s+)?(?:the\s+|your\s+)?(?:(?:english|polish|ukrainian|german)\s+)?translation"
     r"(?:\s+(?:in|into|to)\s+\w+)?"
     r"|(?:ось\s+)?переклад(?:\s+\w+(?:\s+мовою)?)?"
-    r"|(?:oto\s+)?tłumaczenie(?:\s+na\s+(?:język\s+)?\w+)?)\s*:\s*",
+    r"|(?:oto\s+)?tłumaczenie(?:\s+na\s+(?:język\s+)?\w+)?"
+    r"|(?:hier\s+ist\s+)?(?:die\s+)?(?:(?:deutsche|englische|polnische|ukrainische)\s+)?übersetzung"
+    r"(?:\s+(?:auf|ins)\s+\w+)?)\s*:\s*",
     re.IGNORECASE,
 )
 _QUOTE_PAIRS = (('"', '"'), ("'", "'"), ("“", "”"), ("„", "”"), ("„", "“"), ("«", "»"))
@@ -50,11 +52,13 @@ _CYRILLIC_RE = re.compile(r"[а-яіїєґ]", re.IGNORECASE)
 _RUSSIAN_RE = re.compile(r"[ыэъё]", re.IGNORECASE)
 _WORD_RE = re.compile(r"[^\W\d_]+")
 _DIGIT_GAP_RE = re.compile(r"(?<=\d)[.,:\s](?=\d)")
-# Words found in only one of the two Latin-script languages ("i" and "it" are left
-# out on purpose: English "I" and Polish "IT").
+_TIME_12H_RE = re.compile(r"\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s?([ap])\.?m\b", re.IGNORECASE)
+# Words found in only one of the Latin-script languages ("i", "it" and "die" are left
+# out on purpose: English "I" and "die", Polish "IT").
 _FUNCTION_WORDS = {
     "en": {"the", "is", "are", "was", "and", "of", "for", "this", "that", "with", "you", "have", "not"},
     "pl": {"w", "z", "się", "nie", "jest", "że", "na", "tego", "ten", "ta", "był", "już", "jak", "po", "czy"},
+    "de": {"der", "das", "und", "ist", "nicht", "ich", "wir", "sie", "mit", "für", "auf", "ein", "eine", "wird", "zu"},
 }
 
 
@@ -93,6 +97,22 @@ def _numbers(text: str) -> Counter[str]:
     return Counter(re.findall(r"\d+", _DIGIT_GAP_RE.sub("", _PROTECTED_RE.sub(" ", text))))
 
 
+def _to_24h(text: str) -> str:
+    """One spelling for the same time: "2:30 PM" = "14:30", "2 PM" = "14:00" = "14", "09:30" = "9:30"."""
+    def convert(match: re.Match[str]) -> str:
+        hour = int(match[1]) % 12 + (12 if match[3].lower() == "p" else 0)
+        return f"{hour}:{match[2] or '00'}"
+
+    text = re.sub(r"\b0(\d:[0-5]\d)\b", r"\1", _TIME_12H_RE.sub(convert, text))
+    return re.sub(r"\b(\d{1,2}):00\b", r"\1", text)
+
+
+def _lost_numbers(source: str, output: str) -> Counter[str]:
+    # As written first: "2 PM" may also become "2 in the afternoon".
+    lost = _numbers(source) - _numbers(output)
+    return lost if lost and _numbers(_to_24h(source)) - _numbers(_to_24h(output)) else Counter()
+
+
 def _language_problem(output: str, tgt: str) -> str | None:
     text = _PROTECTED_RE.sub(" ", output)
     words = [w.lower() for w in _WORD_RE.findall(text)]
@@ -102,13 +122,13 @@ def _language_problem(output: str, tgt: str) -> str | None:
     if tgt == "uk":
         if _RUSSIAN_RE.search(text):
             return "language: Russian letters"
-        # English terms are fine, English or Polish sentences are not.
+        # English terms are fine, English, Polish or German sentences are not.
         if not _CYRILLIC_RE.search(text) or max(count.values()) >= 3:
             return "language: not Ukrainian"
         return None
     if _CYRILLIC_RE.search(text):
         return "language: Cyrillic left"
-    other = "pl" if tgt == "en" else "en"
+    other = max((lang for lang in count if lang != tgt), key=count.get)
     if count[other] >= 2 and count[other] > count[tgt]:
         return f"language: looks like {other}"
     return None
@@ -128,5 +148,5 @@ def check(source: str, output: str, tgt: str, done_reason: str = "stop") -> list
     for token in dict.fromkeys(protected_tokens(source)):
         if token not in output:
             problems.append(f"lost: {token}")
-    problems += [f"number: {n}" for n in _numbers(source) - _numbers(output)]
+    problems += [f"number: {n}" for n in _lost_numbers(source, output)]
     return problems
