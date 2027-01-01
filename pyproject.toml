@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-translator"
+version = "0.3.0"
+description = "Local-LLM (Ollama) translator for Ukrainian, Polish and English on macOS"
+requires-python = ">=3.12"
+dependencies = [
+    "pywebview>=6.2",                        # native window with the interface
+    "pyobjc-framework-NaturalLanguage>=10",  # on-device language detection
+    # Speech recognition; the model itself is downloaded by the app.
+    "parakeet-mlx>=0.8,<0.9; platform_machine == 'arm64'",  # speech.py uses its inner functions
+    "sounddevice>=0.5",                                     # microphone
+    "truststore>=0.10",                                     # for the model download
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.22"]  # only for packaging/build.sh; CI uses packaging/requirements.txt
+
+[project.scripts]
+llm-translator = "llm_translator.app:main"
+
+[tool.setuptools]
+packages = ["llm_translator"]
+
+[tool.setuptools.package-data]
+llm_translator = ["ui/*"]

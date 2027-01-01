@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tests and linters
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build (.app)
+build/
+dist/
+*.dmg
+
+# Benchmark output
+bench/results/
+
+# Local settings and secrets
+config.local.toml
+.env
+.env.*
+!.env.example
+.claude/
+
+# Logs
+*.log
+
+# macOS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Private notes
+translator-handoff.md

@@ -1,0 +1,93 @@
+# Pull request: tests, then a snapshot .app (Actions run page -> Artifacts, kept 14 days).
+# Tag v1.2.3:   tests, then the .app is attached to a GitHub release.
+# Actions are pinned to commits, so a changed tag cannot bring in other code.
+name: CI
+
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - name: The tag matches the version in pyproject.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME, but pyproject.toml says $version"
+            exit 1
+          fi
+
+  build:
+    needs: test
+    runs-on: macos-15  # Apple Silicon
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the exact packages from packaging/requirements.txt
+        run: |
+          grep '^setuptools==' packaging/requirements.txt > "$RUNNER_TEMP/setuptools.txt"
+          python -m pip install --require-hashes -r "$RUNNER_TEMP/setuptools.txt"
+          python -m pip install --require-hashes --no-deps --no-build-isolation -r packaging/requirements.txt
+          python -m pip install --no-deps --no-build-isolation -e .
+          # Everything must fit together, except for the two packages left out on purpose.
+          problems="$(python -m pip check | grep -vE '^(No broken requirements found\.|parakeet-mlx [^ ]+ requires (huggingface-hub|typer), which is not installed\.)$' || true)"
+          if [ -n "$problems" ]; then
+            echo "$problems"
+            exit 1
+          fi
+      - name: Build and check that the app starts
+        env:
+          PYTHON: python
+          PR: ${{ github.event.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            packaging/build.sh release
+          else
+            packaging/build.sh "pr$PR.${PR_SHA:0:7}"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: app
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: app
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ./*.zip --repo "$GITHUB_REPOSITORY" --title "Tonekey $GITHUB_REF_NAME" --verify-tag --generate-notes
